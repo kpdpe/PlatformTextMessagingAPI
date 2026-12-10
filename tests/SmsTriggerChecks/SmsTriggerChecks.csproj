@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+<ItemGroup>
+<ProjectReference Include="../../../PlatformCRMAPI/CRMAPIService/CRMService.csproj" />
+<ProjectReference Include="../../../PlatformCRMAPI/CRMAPIGetSmsTriggers/GetSmsTriggers.csproj" />
+<ProjectReference Include="../../../PlatformCRMAPI/CRMAPISetSmsTriggers/SetSmsTriggers.csproj" />
+</ItemGroup>
+</Project>

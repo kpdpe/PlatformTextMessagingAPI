@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageSmsInlinePoliciesOnExistingLambdaRole",
+      "Effect": "Allow",
+      "Action": ["iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:GetRolePolicy"],
+      "Resource": "arn:aws:iam::145505076425:role/DeployLambda"
+    }
+  ]
+}

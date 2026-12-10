@@ -1,0 +1,24 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Separate DEV/PROD SMS analytics cursor secrets and runtime configuration access.",
+  "Resources": {
+    "DevCursorKey": {
+      "Type": "AWS::SecretsManager::Secret", "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Properties": { "Name": "giveanywhere/sms/dev/analytics-cursor-key", "Description": "SMS analytics DEV cursor signing key (base64)", "GenerateSecretString": { "PasswordLength": 64, "ExcludePunctuation": true, "IncludeSpace": false } }
+    },
+    "ProdCursorKey": {
+      "Type": "AWS::SecretsManager::Secret", "DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain",
+      "Properties": { "Name": "giveanywhere/sms/prod/analytics-cursor-key", "Description": "SMS analytics PROD cursor signing key (base64)", "GenerateSecretString": { "PasswordLength": 64, "ExcludePunctuation": true, "IncludeSpace": false } }
+    },
+    "RuntimeConfigPolicy": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": { "PolicyName": "sms-appconfig-runtime", "Roles": ["DeployLambda"], "PolicyDocument": {
+        "Version": "2012-10-17", "Statement": [
+          { "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": {"Fn::Sub":"arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/AppConfig"} },
+          { "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"], "Resource": [{"Ref":"DevCursorKey"},{"Ref":"ProdCursorKey"}] }
+        ]
+      } }
+    }
+  },
+  "Outputs": { "DevCursorSecretArn": {"Value":{"Ref":"DevCursorKey"}}, "ProdCursorSecretArn": {"Value":{"Ref":"ProdCursorKey"}} }
+}

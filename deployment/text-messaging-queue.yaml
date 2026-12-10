@@ -1,0 +1,22 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Scheduled text dispatch using the existing ProcessCRM queue and CRMBroker
+Parameters:
+  SchedulerAliasArn:
+    Type: String
+    Description: Qualified ARN of scanpay_process_scheduled_text_messages for this application/runway
+Resources:
+  Schedule:
+    Type: AWS::Events::Rule
+    Properties:
+      ScheduleExpression: rate(1 minute)
+      State: ENABLED
+      Targets:
+        - Id: TextMessageDispatcher
+          Arn: !Ref SchedulerAliasArn
+  SchedulePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SchedulerAliasArn
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt Schedule.Arn

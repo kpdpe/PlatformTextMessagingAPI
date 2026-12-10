@@ -1,0 +1,9 @@
+#set($payload = $input.path('$'))
+{
+  "account_id": "$util.escapeJavaScript($input.params().path.get('organizationid')).replaceAll("\\'", "'")"
+  #foreach($field in ['preview_only', 'contact_id', 'to_phone_number', 'body', 'country_code', 'from_phone_number', 'scheduled_at_utc', 'text_message_campaign_id', 'resource_id', 'resource_type', 'destination_url', 'idempotency_key'])
+    #if($payload.containsKey($field))
+      , "$field": $input.json("$.$field")
+    #end
+  #end
+}

@@ -1,0 +1,13 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const dir = path.resolve(__dirname, '../artifacts/sms-payment-attribution-fix');
+const read = name => JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\uFEFF/, ''));
+const expected = read('dev-before.json');
+const after = process.argv[2] === 'after';
+const actual = read(after ? 'prepared.json' : 'control-before.json');
+delete expected.servers;
+delete actual.servers;
+if (after) expected.paths['/give/onetime'].post['x-amazon-apigateway-integration'].requestTemplates['application/json'] = fs.readFileSync(path.join(dir, 'payment-request.vtl'), 'utf8').replace(/^\uFEFF/, '');
+assert.deepStrictEqual(actual, expected, 'Unexpected API changes; do not promote');
+console.log(after ? 'PASS: only SMS payment attribution mapping changes.' : 'PASS: no unrelated unpublished API changes.');

@@ -1,0 +1,76 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Additive SMS insights permissions and function-level monitoring. Does not enable features or modify API stages.",
+  "Parameters": {
+    "CreateRolePolicies": { "Type": "String", "Default": "true", "AllowedValues": ["true", "false"], "Description": "Set false for monitoring-only deployment when IAM policies are managed separately." },
+    "CreateMonitoringResources": { "Type": "String", "Default": "true", "AllowedValues": ["true", "false"], "Description": "Set false for permissions-only recovery when the monitoring stack already exists." },
+    "AnalyticsRoleName": { "Type": "String" },
+    "SenderRoleNames": { "Type": "CommaDelimitedList" },
+    "AnalyticsLogGroup": { "Type": "String", "Default": "/aws/lambda/scanpay_get_text_message_analytics" },
+    "ClickLogGroup": { "Type": "String", "Default": "/aws/lambda/scanpay_record_text_message_click" },
+    "NotificationTopicArn": { "Type": "String", "Default": "" }
+  },
+  "Conditions": {
+    "ManageRolePolicies": { "Fn::Equals": [{ "Ref": "CreateRolePolicies" }, "true"] },
+    "ManageMonitoring": { "Fn::Equals": [{ "Ref": "CreateMonitoringResources" }, "true"] },
+    "HasNotification": { "Fn::Not": [{ "Fn::Equals": [{ "Ref": "NotificationTopicArn" }, ""] }] }
+  },
+  "Resources": {
+    "SenderPolicy": {
+      "Condition": "ManageRolePolicies",
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": { "Fn::Sub": "${AWS::StackName}-send-replay" },
+        "Roles": { "Ref": "SenderRoleNames" },
+        "PolicyDocument": { "Version": "2012-10-17", "Statement": [{
+          "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+          "Resource": { "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/TextMessageSendRequest" }
+        }] }
+      }
+    },
+    "AnalyticsPolicy": {
+      "Condition": "ManageRolePolicies",
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyName": { "Fn::Sub": "${AWS::StackName}-cohort-read" },
+        "Roles": [{ "Ref": "AnalyticsRoleName" }],
+        "PolicyDocument": { "Version": "2012-10-17", "Statement": [
+          { "Effect": "Allow", "Action": "dynamodb:GetItem", "Resource": { "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/TextMessage" } },
+          { "Effect": "Allow", "Action": "dynamodb:Query", "Resource": [
+            { "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/TextMessage/index/AccountSentAt-index" },
+            { "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/TextMessageClick/index/MessageID-index" },
+            { "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/TransactionAmount/index/SmsMessageID-index" }
+          ] }
+        ] }
+      }
+    },
+    "InsightsFailures": {
+      "Condition": "ManageMonitoring",
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": { "LogGroupName": { "Ref": "AnalyticsLogGroup" }, "FilterPattern": "{ $.metric = \"SmsInsightsFailure\" }",
+        "MetricTransformations": [{ "MetricNamespace": "GiveAnywhere/SMS", "MetricName": "InsightsFailures", "MetricValue": "1", "DefaultValue": 0 }] }
+    },
+    "ClickFailures": {
+      "Condition": "ManageMonitoring",
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": { "LogGroupName": { "Ref": "ClickLogGroup" }, "FilterPattern": "{ $.metric = \"SmsClickFailure\" }",
+        "MetricTransformations": [{ "MetricNamespace": "GiveAnywhere/SMS", "MetricName": "ClickFailures", "MetricValue": "1", "DefaultValue": 0 }] }
+    },
+    "InsightsFailureAlarm": {
+      "Condition": "ManageMonitoring",
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": { "AlarmDescription": "SMS insights failures across aliases; inspect structured logs.",
+        "Namespace": "GiveAnywhere/SMS", "MetricName": "InsightsFailures", "Statistic": "Sum", "Period": 300,
+        "EvaluationPeriods": 1, "Threshold": 5, "ComparisonOperator": "GreaterThanOrEqualToThreshold", "TreatMissingData": "notBreaching",
+        "AlarmActions": { "Fn::If": ["HasNotification", [{ "Ref": "NotificationTopicArn" }], { "Ref": "AWS::NoValue" }] } }
+    },
+    "ClickFailureAlarm": {
+      "Condition": "ManageMonitoring",
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": { "AlarmDescription": "SMS landing failures across aliases; inspect errors and telemetry abuse.",
+        "Namespace": "GiveAnywhere/SMS", "MetricName": "ClickFailures", "Statistic": "Sum", "Period": 300,
+        "EvaluationPeriods": 1, "Threshold": 10, "ComparisonOperator": "GreaterThanOrEqualToThreshold", "TreatMissingData": "notBreaching",
+        "AlarmActions": { "Fn::If": ["HasNotification", [{ "Ref": "NotificationTopicArn" }], { "Ref": "AWS::NoValue" }] } }
+    }
+  }
+}

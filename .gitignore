@@ -1,0 +1,36 @@
+.vs/
+bin/
+obj/
+tmp/
+output/
+_git_metadata_backup/
+
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+*.nupkg
+*.snupkg
+
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+*.log
+
+# Local/environment configuration
+.env
+.env.*
+appsettings.Local.json
+appsettings.Development.local.json
+
+# AWS SAM / tooling
+.aws-sam/
+samconfig.toml
+
+# OS files
+.DS_Store
+Thumbs.db
+artifacts/

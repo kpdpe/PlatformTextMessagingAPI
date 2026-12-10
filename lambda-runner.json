@@ -1,0 +1,20 @@
+{
+  "SourceRepositories": [],
+  "Lambdas": [
+    "TextMessagingAPICancelTextMessage",
+    "TextMessagingAPIGetTextMessage",
+    "TextMessagingAPIGetTextMessages",
+    "TextMessagingAPIRecordTextMessageOptIn",
+    "TextMessagingAPIRecordTextMessageOptOut",
+    "TextMessagingSchedule",
+    "TextMessagingSendBulk",
+    "TextMessagingSend",
+    "TextMessagingAPITextMessageWebhook",
+    "TextMessagingAPIProcessTextMessages",
+    "TextMessagingAPIProcessScheduledTextMessages",
+    "TextMessagingAPIRecordTextMessageClick",
+    "TextMessagingAPIGetTextMessageAnalytics",
+    "TextMessagingAPIGetTextMessageLink",
+    "TextMessagingAPIProcessDeliveryEvents"
+  ]
+}
